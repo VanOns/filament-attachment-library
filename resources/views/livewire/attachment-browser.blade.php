@@ -45,6 +45,8 @@
                 'flex-1 order-2 md:order-1',
                 'opacity-50 pointer-events-none' => $disabled,
             ])
+            x-data="attachmentListing"
+            x-bind:class="{ 'invisible': switching }"
         >
             @if(!$directories->isEmpty())
                 <x-filament-attachment-library::items.container :layout="$layout">

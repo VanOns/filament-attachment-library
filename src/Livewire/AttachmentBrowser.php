@@ -416,8 +416,30 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
     {
         [$sortColumn, $sortDirection] = $this->resolveSort();
 
-        $attachments = Attachment::query()
+        // The id breaks ties, so attachments with the same value keep their order across pages.
+        $attachments = $this->attachmentsQuery()
             ->with('poster')
+            ->orderBy($sortColumn, $sortDirection)
+            ->orderBy('id', $sortDirection)
+            ->paginate($this->pageSize);
+
+        $collection = $attachments->getCollection()
+            ->map(fn (Attachment $attachment) => new AttachmentViewModel($attachment));
+
+        /** @var LengthAwarePaginator<int, AttachmentViewModel> $attachments */
+        $attachments->setCollection($collection);
+
+        return $attachments;
+    }
+
+    /**
+     * The attachments the browser lists, before sorting and paging.
+     *
+     * @return Builder<Attachment>
+     */
+    private function attachmentsQuery(): Builder
+    {
+        return Attachment::query()
             ->when($this->search, function (Builder $query) {
                 $query->where('name', 'like', '%' . $this->search . '%');
             })
@@ -429,17 +451,36 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
             })
             ->when($this->extensions, function (Builder $query) {
                 $query->whereIn(DB::raw('lower(extension)'), $this->extensions);
-            })
-            ->orderBy($sortColumn, $sortDirection)
-            ->paginate($this->pageSize);
+            });
+    }
 
-        $collection = $attachments->getCollection()
-            ->map(fn (Attachment $attachment) => new AttachmentViewModel($attachment));
+    /**
+     * Open the directory of the given attachment, on the page that lists it. An attachment outside
+     * the base path leaves the browser where it is.
+     */
+    private function openDirectoryOf(int $id): void
+    {
+        $attachment = Attachment::find($id);
+        $path = Path::sanitize($attachment?->path);
+        $basePath = Path::sanitize($this->basePath);
 
-        /** @var LengthAwarePaginator<int, AttachmentViewModel> $attachments */
-        $attachments->setCollection($collection);
+        if (!$attachment || ($basePath && $path !== $basePath && !Str::startsWith((string) $path, "{$basePath}/"))) {
+            return;
+        }
 
-        return $attachments;
+        $this->currentPath = $this->normalizePath($basePath ? Str::after((string) $path, $basePath) : $path);
+
+        [$sortColumn, $sortDirection] = $this->resolveSort();
+        $operator = $sortDirection === 'asc' ? '<' : '>';
+        $value = $attachment->getAttribute($sortColumn);
+
+        $listedBefore = $this->attachmentsQuery()
+            ->where(fn (Builder $query) => $query
+                ->where($sortColumn, $operator, $value)
+                ->orWhere(fn (Builder $query) => $query->where($sortColumn, $value)->where('id', $operator, $attachment->id)))
+            ->count();
+
+        $this->setPage(intdiv($listedBefore, $this->pageSize) + 1);
     }
 
 
@@ -486,7 +527,8 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
     /**
      * Open this browser as a picker. Payloads for other browser levels are ignored; a payload
      * without a modal id targets the first level, for code that opens the modal itself.
-     * The info panel fetches the `$highlight` of the same payload itself (`attachmentInfo` in plugin.js).
+     * It opens the directory of `$highlight`; the info panel fetches that attachment itself
+     * (`attachmentInfo` in plugin.js).
      */
     #[On('open-attachment-modal')]
     public function openModal(?string $statePath = null, int|array|null $selected = null, ?bool $multiple = null, ?string $mime = null, ?bool $disableMimeFilter = null, int|string|null $highlight = null, ?string $modalId = null, ?array $extensions = null): void
@@ -502,5 +544,9 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
         $this->disableMimeFilter = $disableMimeFilter ?? false;
 
         $this->selected = Arr::wrap($selected);
+
+        if ($highlight) {
+            $this->openDirectoryOf((int) $highlight);
+        }
     }
 }
