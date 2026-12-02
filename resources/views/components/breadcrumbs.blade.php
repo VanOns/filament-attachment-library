@@ -1,6 +1,6 @@
-<div class="min-w-full md:min-w-max">
+<div class="min-w-full md:min-w-max min-h-5">
 
-    <nav class="fi-breadcrumbs">
+    <nav {{ $attributes->class(['fi-breadcrumbs']) }}>
         <ol class="fi-breadcrumbs-list flex flex-wrap items-center gap-x-2">
 
             {{-- Home breadcrumb --}}
