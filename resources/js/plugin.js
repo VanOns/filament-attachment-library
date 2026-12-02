@@ -9,13 +9,8 @@ const findAttachmentModal = (level) => document.querySelector(`[data-attachment-
  */
 const opensScope = (payload, scope) => (payload.modalId ?? 'attachment-modal') === scope
 
-// Like Path::sanitize() for the paths compared here: no leading, trailing or double slashes.
+// Like Path::sanitize(): no leading, trailing or double slashes.
 const normalizePath = (path) => (path ?? '').split('/').filter(Boolean).join('/')
-
-// Browser methods and properties that replace the listing, see attachmentListing. Searching is left
-// out on purpose: a skeleton on every keystroke would flicker.
-const LISTING_METHODS = ['openPath', 'gotoPage', 'previousPage', 'nextPage', 'setPage']
-const LISTING_PROPERTIES = ['sortBy', 'mime', 'pageSize']
 
 /**
  * Resolve the browser modal of the given stack level, asking the modal stack to render it first
@@ -248,8 +243,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         // Opens the next stack level, so picking from inside a browser modal (e.g. its edit
-        // action) keeps the state of the browser below. The highlighted attachment's path lets
-        // the browser tell right away whether it is going to open another directory.
+        // action) keeps the state of the browser below.
         async openBrowser(highlight = null, highlightPath = null) {
             const level = Math.min(
                 document.querySelectorAll('[data-attachment-modal-level].fi-modal-open').length,
@@ -426,10 +420,8 @@ document.addEventListener('alpine:init', () => {
     }))
 
     /**
-     * Breadcrumbs, directories and files of a browser. A request that replaces them (opening another
-     * directory or page, sorting, filtering) shows a skeleton until its response has rendered, which
-     * then fades into the new listing. A picker that opens on an attachment in another directory does
-     * the same, so the directory the browser was in doesn't show first.
+     * Listing of a browser. Hidden while a picker opens on an attachment in another directory, so the
+     * directory the browser was in doesn't show first.
      */
     Alpine.data('attachmentListing', () => ({
         switching: false,
@@ -439,15 +431,17 @@ document.addEventListener('alpine:init', () => {
             this.switching = this.opensOtherDirectory(this.$data.pendingOpen)
 
             this.unhookCommit = Livewire.hook('commit', ({ component, commit, succeed, fail }) => {
-                if (component.id !== this.$wire.$id || !this.replacesListing(commit)) return
+                const opensOtherDirectory = ({ method, params }) =>
+                    method === '__dispatch' &&
+                    params[0] === 'open-attachment-modal' &&
+                    opensScope(params[1], this.$wire.scope) &&
+                    this.opensOtherDirectory(params[1])
 
-                this.holdHeight()
+                if (component.id !== this.$wire.$id || !(commit.calls ?? []).some(opensOtherDirectory)) return
+
                 this.switching = true
 
-                const done = () => {
-                    this.switching = false
-                    this.$nextTick(() => this.easeToNaturalHeight())
-                }
+                const done = () => (this.switching = false)
                 succeed(done)
                 fail(done)
             })
@@ -455,77 +449,6 @@ document.addEventListener('alpine:init', () => {
 
         destroy() {
             this.unhookCommit?.()
-        },
-
-        replacesListing({ calls = [], updates = {} }) {
-            const replacingCall = ({ method, params }) =>
-                LISTING_METHODS.includes(method) ||
-                (method === '__dispatch' && params[0] === 'open-path') ||
-                (method === '__dispatch' &&
-                    params[0] === 'open-attachment-modal' &&
-                    opensScope(params[1], this.$wire.scope) &&
-                    this.opensOtherDirectory(params[1]))
-
-            return calls.some(replacingCall) || Object.keys(updates).some((key) => LISTING_PROPERTIES.includes(key))
-        },
-
-        // Keeps the browser at its height while the skeleton shows, so the skeleton or a cleared info
-        // panel doesn't make it jump. A browser that isn't shown yet (a modal that opens) keeps its own.
-        holdHeight() {
-            const content = this.$refs.content
-            clearTimeout(this.releaseTimer)
-            if (!content.offsetParent) return
-
-            content.style.transition = ''
-            content.style.height = `${content.offsetHeight}px`
-            content.style.overflow = 'hidden'
-        },
-
-        // Eases the browser to the height of the new listing along with the fade, instead of jumping
-        // to it once the skeleton is gone.
-        easeToNaturalHeight() {
-            const { content, skeleton } = this.$refs
-            if (!content.offsetParent) return this.releaseHeight()
-
-            const from = content.offsetHeight
-            const to = this.naturalHeight()
-
-            content.style.overflow = 'hidden'
-            content.style.height = `${from}px`
-            content.getBoundingClientRect()
-            content.style.transition = 'height 300ms ease-out'
-            content.style.height = `${to}px`
-
-            // Until the skeleton has faded out, it still shares the listing's grid cell.
-            const release = () => {
-                if (this.switching) return
-                if (skeleton.style.display !== 'none') return requestAnimationFrame(release)
-
-                this.releaseHeight()
-            }
-            this.releaseTimer = setTimeout(release, 300)
-        },
-
-        releaseHeight() {
-            const content = this.$refs.content
-            content.style.height = ''
-            content.style.overflow = ''
-            content.style.transition = ''
-        },
-
-        // The height with the new listing and without the fading skeleton, which share a grid cell.
-        // Alpine may not have shown the listing yet, so both are set for the measurement.
-        naturalHeight() {
-            const { content, skeleton, list } = this.$refs
-            const styles = [content.style.height, skeleton.style.display, list.style.display]
-
-            content.style.height = ''
-            skeleton.style.display = 'none'
-            list.style.display = ''
-            const natural = content.offsetHeight
-            ;[content.style.height, skeleton.style.display, list.style.display] = styles
-
-            return natural
         },
 
         opensOtherDirectory(payload) {
