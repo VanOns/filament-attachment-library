@@ -193,7 +193,7 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
 
     public function deleteDirectoryAction(): Action
     {
-        return DeleteDirectoryAction::make('renameDirectory');
+        return DeleteDirectoryAction::make('deleteDirectory');
     }
 
     public function renameDirectoryAction(): Action
@@ -214,7 +214,7 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
 
     public function editAttachmentAction(): Action
     {
-        return EditAttachmentAction::make('editAttributeAttachmentAction')
+        return EditAttachmentAction::make('editAttachment')
             ->setCurrentPath($this->getCurrentPath());
     }
 

@@ -81,19 +81,19 @@
                         </x-filament::button>
 
                         <x-filament::button color="gray" icon="heroicon-o-pencil-square" class="relative [&>.fi-icon]:absolute [&>.fi-icon]:start-2 [&>.fi-icon]:top-1/2 [&>.fi-icon]:-translate-y-1/2"
-                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'editAttachmentAction', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
+                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'editAttachment', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
                         >
                             {{ __('filament-attachment-library::views.actions.attachment.edit') }}
                         </x-filament::button>
 
                         <x-filament::button color="gray" icon="heroicon-o-arrow-right-circle" class="relative [&>.fi-icon]:absolute [&>.fi-icon]:start-2 [&>.fi-icon]:top-1/2 [&>.fi-icon]:-translate-y-1/2"
-                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'moveAttachmentAction', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
+                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'moveAttachment', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
                         >
                             {{ __('filament-attachment-library::views.actions.attachment.move') }}
                         </x-filament::button>
 
                         <x-filament::button color="gray" icon="heroicon-o-arrow-path" class="relative [&>.fi-icon]:absolute [&>.fi-icon]:start-2 [&>.fi-icon]:top-1/2 [&>.fi-icon]:-translate-y-1/2"
-                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'replaceAttachmentAction', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
+                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'replaceAttachment', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
                         >
                             {{ __('filament-attachment-library::views.actions.attachment.replace') }}
                         </x-filament::button>
