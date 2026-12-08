@@ -5,16 +5,17 @@
     <div x-data="attachmentFocalPicker({ state: $wire.$entangle('{{ $getStatePath() }}') })" class="flex flex-col gap-3">
         <div class="relative overflow-hidden rounded-lg">
             <img
-                class="block w-full cursor-crosshair"
+                x-ref="image"
+                class="block w-full cursor-crosshair touch-none select-none"
                 draggable="false"
-                x-on:click="setPosition($event)"
-                x-on:dragover="$event.preventDefault()"
-                x-on:drop="setPosition($event)"
+                x-on:pointerdown="startDrag($event)"
+                x-on:pointermove="drag($event)"
+                x-on:pointerup="stopDrag()"
+                x-on:pointercancel="stopDrag()"
                 src="{{ $getImage() }}"
                 alt=""
             />
             <div
-                draggable="true"
                 class="pointer-events-none absolute flex size-7 items-center justify-center rounded-full border-2 border-white bg-primary-500/40 shadow-md ring-1 ring-black/30"
                 x-bind:style="{ left: state?.x + '%', top: state?.y + '%', transform: 'translate(-50%, -50%)' }"
             >
@@ -23,12 +24,19 @@
         </div>
 
         <div class="flex items-center gap-3">
-            <x-filament::input.wrapper class="flex-1" prefix="X" suffix="%" :disabled="true">
-                <x-filament::input type="text" x-bind:value="state?.x" :disabled="true" />
-            </x-filament::input.wrapper>
-            <x-filament::input.wrapper class="flex-1" prefix="Y" suffix="%" :disabled="true">
-                <x-filament::input type="text" x-bind:value="state?.y" :disabled="true" />
-            </x-filament::input.wrapper>
+            @foreach(['x', 'y'] as $axis)
+                <x-filament::input.wrapper class="flex-1" :prefix="strtoupper($axis)" suffix="%">
+                    <x-filament::input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        x-bind:value="state?.{{ $axis }}"
+                        x-on:input="setCoordinate('{{ $axis }}', $event)"
+                        x-on:change="setCoordinate('{{ $axis }}', $event)"
+                    />
+                </x-filament::input.wrapper>
+            @endforeach
         </div>
 
         <x-filament::link tag="button" type="button" size="sm" x-on:click="reset()" class="self-start">

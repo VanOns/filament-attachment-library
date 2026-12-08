@@ -530,12 +530,47 @@ document.addEventListener('alpine:init', () => {
      */
     Alpine.data('attachmentFocalPicker', (config) => ({
         state: config.state,
+        dragging: false,
+
+        startDrag(event) {
+            this.dragging = true
+            event.target.setPointerCapture(event.pointerId)
+            this.setPosition(event)
+        },
+
+        drag(event) {
+            if (this.dragging) {
+                this.setPosition(event)
+            }
+        },
+
+        stopDrag() {
+            this.dragging = false
+        },
 
         setPosition(event) {
+            const rect = this.$refs.image.getBoundingClientRect()
+
             this.state = {
-                x: Math.round((event.offsetX / event.target.width) * 100),
-                y: Math.round((event.offsetY / event.target.height) * 100),
+                x: this.clamp(((event.clientX - rect.left) / rect.width) * 100),
+                y: this.clamp(((event.clientY - rect.top) / rect.height) * 100),
             }
+        },
+
+        setCoordinate(axis, event) {
+            const value = parseFloat(event.target.value)
+
+            if (!Number.isNaN(value)) {
+                this.state = { x: 50, y: 50, ...this.state, [axis]: this.clamp(value) }
+            }
+
+            if (event.type === 'change') {
+                event.target.value = this.state?.[axis] ?? 50
+            }
+        },
+
+        clamp(value) {
+            return Math.min(100, Math.max(0, Math.round(value)))
         },
 
         reset() {
