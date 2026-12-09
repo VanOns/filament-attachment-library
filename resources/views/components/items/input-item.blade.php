@@ -27,7 +27,7 @@
         <button
             type="button"
             @disabled($disabled)
-            x-on:click="openBrowser({{ json_encode($attachment?->id) }})"
+            x-on:click="openBrowser({{ json_encode($attachment?->id) }}, {{ \Illuminate\Support\Js::from($attachment?->path) }})"
             @class([
                 'flex min-w-0 flex-1 items-center gap-2 py-1.5 text-start text-sm',
                 'ps-3' => ! ($attachment && $reorderable && ! $disabled),

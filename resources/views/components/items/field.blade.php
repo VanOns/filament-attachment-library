@@ -56,7 +56,7 @@
                         <x-filament-attachment-library::attachment.list-item
                             :attachment="$attachment"
                             :selected="false"
-                            x-on:click="{{ $disabled ? '' : 'openBrowser(' . json_encode($attachment->id) . ')' }}"
+                            x-on:click="{{ $disabled ? '' : 'openBrowser(' . json_encode($attachment->id) . ', ' . \Illuminate\Support\Js::from($attachment->path) . ')' }}"
                             class="{{ $disabled ? '' : 'cursor-pointer' }}"
                         >
                             <x-slot name="handle">
@@ -84,7 +84,7 @@
                     @else
                         <x-filament-attachment-library::attachment.grid-item
                             :attachment="$attachment"
-                            x-on:click="{{ $disabled ? '' : 'openBrowser(' . json_encode($attachment->id) . ')' }}"
+                            x-on:click="{{ $disabled ? '' : 'openBrowser(' . json_encode($attachment->id) . ', ' . \Illuminate\Support\Js::from($attachment->path) . ')' }}"
                             class="{{ $disabled ? '' : 'cursor-pointer' }}"
                         >
                             <x-slot name="actions">

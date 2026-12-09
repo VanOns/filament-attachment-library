@@ -9,6 +9,9 @@ const findAttachmentModal = (level) => document.querySelector(`[data-attachment-
  */
 const opensScope = (payload, scope) => (payload.modalId ?? 'attachment-modal') === scope
 
+// Like Path::sanitize(): no leading, trailing or double slashes.
+const normalizePath = (path) => (path ?? '').split('/').filter(Boolean).join('/')
+
 /**
  * Resolve the browser modal of the given stack level, asking the modal stack to render it first
  * when it does not exist yet.
@@ -241,7 +244,7 @@ document.addEventListener('alpine:init', () => {
 
         // Opens the next stack level, so picking from inside a browser modal (e.g. its edit
         // action) keeps the state of the browser below.
-        async openBrowser(highlight = null) {
+        async openBrowser(highlight = null, highlightPath = null) {
             const level = Math.min(
                 document.querySelectorAll('[data-attachment-modal-level].fi-modal-open').length,
                 window.filamentData.fal.maxModalLevels - 1,
@@ -256,6 +259,7 @@ document.addEventListener('alpine:init', () => {
                 extensions: config.extensions,
                 disableMimeFilter: config.mime !== null || config.extensions.length > 0,
                 highlight: highlight,
+                highlightPath: highlightPath,
                 modalId: id,
             })
             this.$dispatch('open-modal', { id })
@@ -412,6 +416,48 @@ document.addEventListener('alpine:init', () => {
         setCleared(cleared) {
             this.cleared = cleared
             this.$el.classList.toggle('fal-info-cleared', cleared)
+        },
+    }))
+
+    /**
+     * Listing of a browser. Hidden while a picker opens on an attachment in another directory, so the
+     * directory the browser was in doesn't show first.
+     */
+    Alpine.data('attachmentListing', () => ({
+        switching: false,
+
+        init() {
+            // On the lazy first load, the modal wrapper only replays the open payload after this listing has rendered.
+            this.switching = this.opensOtherDirectory(this.$data.pendingOpen)
+
+            this.unhookCommit = Livewire.hook('commit', ({ component, commit, succeed, fail }) => {
+                const opensOtherDirectory = ({ method, params }) =>
+                    method === '__dispatch' &&
+                    params[0] === 'open-attachment-modal' &&
+                    opensScope(params[1], this.$wire.scope) &&
+                    this.opensOtherDirectory(params[1])
+
+                if (component.id !== this.$wire.$id || !(commit.calls ?? []).some(opensOtherDirectory)) return
+
+                this.switching = true
+
+                const done = () => (this.switching = false)
+                succeed(done)
+                fail(done)
+            })
+        },
+
+        destroy() {
+            this.unhookCommit?.()
+        },
+
+        opensOtherDirectory(payload) {
+            if (!payload?.highlight || payload.highlightPath === undefined) return false
+
+            return (
+                normalizePath(payload.highlightPath) !==
+                normalizePath(`${this.$wire.basePath ?? ''}/${this.$wire.currentPath ?? ''}`)
+            )
         },
     }))
 
