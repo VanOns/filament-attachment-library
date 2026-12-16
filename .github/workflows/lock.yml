@@ -1,4 +1,4 @@
-# This workflow locks issues and PRs that have had no activity for a specified amount of time.
+# This workflow locks closed issues and PRs that have had no activity for a specified amount of time.
 #
 # You can adjust the behavior by modifying this file.
 # For more information, see:
@@ -27,7 +27,7 @@ jobs:
           add-pr-labels: 'locked'
           issue-lock-reason: 'resolved'
           pr-lock-reason: 'resolved'
+          # Only comment on issues. Locked PRs are mostly merged, and a comment would notify everyone involved.
           issue-comment: >
-            This issue has been locked because it has not had any activity for 30 days. If you still need help, please open a new issue with up-to-date information.
-          pr-comment: >
-            This PR has been locked because it has not had any activity for 30 days. If you still need this merged, please open a new PR with up-to-date information.
+            This issue has been locked because it has had no activity for 30 days since it was closed.
+            If you're running into a similar problem, please open a new issue and link to this one.
