@@ -30,21 +30,21 @@
 
         <x-filament::dropdown.list.item
             icon="heroicon-o-pencil-square"
-            wire:click="mountAction('editAttachmentAction', { attachment_id: {{ json_encode($attachment->attachment->id) }}})"
+            wire:click="mountAction('editAttachment', { attachment_id: {{ json_encode($attachment->attachment->id) }}})"
         >
             {{ __('filament-attachment-library::views.actions.attachment.edit') }}
         </x-filament::dropdown.list.item>
 
         <x-filament::dropdown.list.item
             icon="heroicon-o-arrow-right-circle"
-            wire:click="mountAction('moveAttachmentAction', { attachment_id: {{ json_encode($attachment->attachment->id) }}})"
+            wire:click="mountAction('moveAttachment', { attachment_id: {{ json_encode($attachment->attachment->id) }}})"
         >
             {{ __('filament-attachment-library::views.actions.attachment.move') }}
         </x-filament::dropdown.list.item>
 
         <x-filament::dropdown.list.item
             icon="heroicon-o-arrow-path"
-            wire:click="mountAction('replaceAttachmentAction', { attachment_id: {{ json_encode($attachment->attachment->id) }}})"
+            wire:click="mountAction('replaceAttachment', { attachment_id: {{ json_encode($attachment->attachment->id) }}})"
         >
             {{ __('filament-attachment-library::views.actions.attachment.replace') }}
         </x-filament::dropdown.list.item>

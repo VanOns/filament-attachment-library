@@ -1,0 +1,33 @@
+# This workflow locks closed issues and PRs that have had no activity for a specified amount of time.
+#
+# You can adjust the behavior by modifying this file.
+# For more information, see:
+# https://github.com/dessant/lock-threads
+name: Lock
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+
+jobs:
+  lock:
+
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+
+    steps:
+      - uses: dessant/lock-threads@89ae32b08ed1a541efecbab17912962a5e38981c # v6.0.2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-inactive-days: '30'
+          pr-inactive-days: '30'
+          add-issue-labels: 'locked'
+          add-pr-labels: 'locked'
+          issue-lock-reason: 'resolved'
+          pr-lock-reason: 'resolved'
+          # Only comment on issues. Locked PRs are mostly merged, and a comment would notify everyone involved.
+          issue-comment: >
+            This issue has been locked because it has had no activity for 30 days since it was closed.
+            If you're running into a similar problem, please open a new issue and link to this one.

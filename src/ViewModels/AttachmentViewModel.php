@@ -79,9 +79,9 @@ class AttachmentViewModel implements Wireable
         $this->mimeType = $attachment->mime_type;
         $this->size = round($attachment->size / 1024 / 1024, 2);
         $this->createdBy = $userModel::find($attachment->created_by)?->{$usernameProperty};
-        $this->createdAt = $attachment->created_at; // @phpstan-ignore-line
+        $this->createdAt = $attachment->created_at;
         $this->updatedBy = $userModel::find($attachment->updated_by)?->{$usernameProperty};
-        $this->updatedAt = $attachment->updated_at; // @phpstan-ignore-line
+        $this->updatedAt = $attachment->updated_at;
 
         $this->title = $attachment->title;
         $this->description = $attachment->description;

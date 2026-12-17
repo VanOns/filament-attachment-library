@@ -4,40 +4,28 @@
      */
 @endphp
 
-<div
-    @class([$class, 'relative'])
-    x-data="{ loading: false }"
-    @attachment-info-loading.window="if ($event.detail.scope === $wire.scope) loading = true"
-    @attachment-info-ready.window="if ($event.detail.scope === $wire.scope) loading = false"
->
-    {{-- Instant feedback while the Livewire fetch is in flight; cleared by attachment-info-ready --}}
-    <div
-        x-show="loading"
-        x-cloak
-        x-transition.opacity
-        class="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/70 dark:bg-gray-900/70 backdrop-blur-[1px]"
-    >
-        <x-filament::loading-indicator class="h-8 w-8 text-primary-500" />
-    </div>
-
+<div @class([$class]) x-data="attachmentInfo">
     <x-filament::section :$contained>
-        @if(!$attachment)
-            <div>
-                <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                    <span class="break-words">{{ __('filament-attachment-library::views.info.empty.title') }}</span>
-                </h2>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">
-                    {{ __('filament-attachment-library::views.info.empty.description') }}
-                </p>
-            </div>
-        @else
-            <div>
+        <x-filament-attachment-library::attachment-info-skeleton wire:key="attachment-info-skeleton" x-show="loading" x-cloak />
+
+        {{-- Always rendered, so it shows the moment the highlight is cleared --}}
+        <div wire:key="attachment-info-empty" class="fal-info-empty" x-show="! loading && (cleared || ! $wire.attachment)" x-cloak>
+            <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
+                <span class="break-words">{{ __('filament-attachment-library::views.info.empty.title') }}</span>
+            </h2>
+            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">
+                {{ __('filament-attachment-library::views.info.empty.description') }}
+            </p>
+        </div>
+
+        @if($attachment)
+            <div wire:key="attachment-info-details" class="fal-info-details" x-show="! loading && ! cleared">
                 @if($attachment->isImage())
                     <img
                         alt="{{ $attachment->alt }}"
                         loading="lazy"
                         src="{{ $attachment->thumbnailUrl() }}"
-                        class="relative rounded-lg focus-within:ring-2 focus-within:ring-offset-4 focus-within:ring-offset-gray-100 focus-within:ring-primary-600 h-full w-auto max-h-48 m-auto"
+                        class="relative rounded-lg focus-within:ring-2 focus-within:ring-offset-4 focus-within:ring-offset-gray-100 focus-within:ring-primary-600 h-48 w-auto max-w-full object-scale-down m-auto"
                     >
                 @endif
 
@@ -105,19 +93,19 @@
                         </x-filament::button>
 
                         <x-filament::button color="gray" icon="heroicon-o-pencil-square" class="relative [&>.fi-icon]:absolute [&>.fi-icon]:start-2 [&>.fi-icon]:top-1/2 [&>.fi-icon]:-translate-y-1/2"
-                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'editAttachmentAction', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
+                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'editAttachment', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
                         >
                             {{ __('filament-attachment-library::views.actions.attachment.edit') }}
                         </x-filament::button>
 
                         <x-filament::button color="gray" icon="heroicon-o-arrow-right-circle" class="relative [&>.fi-icon]:absolute [&>.fi-icon]:start-2 [&>.fi-icon]:top-1/2 [&>.fi-icon]:-translate-y-1/2"
-                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'moveAttachmentAction', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
+                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'moveAttachment', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
                         >
                             {{ __('filament-attachment-library::views.actions.attachment.move') }}
                         </x-filament::button>
 
                         <x-filament::button color="gray" icon="heroicon-o-arrow-path" class="relative [&>.fi-icon]:absolute [&>.fi-icon]:start-2 [&>.fi-icon]:top-1/2 [&>.fi-icon]:-translate-y-1/2"
-                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'replaceAttachmentAction', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
+                            x-on:click="$dispatch('mount-action.' + $wire.scope, { name: 'replaceAttachment', arguments: { attachment_id: {{ json_encode($attachment->id) }} } })"
                         >
                             {{ __('filament-attachment-library::views.actions.attachment.replace') }}
                         </x-filament::button>

@@ -126,10 +126,10 @@ class AttachmentField extends Field
 
         $this->saveRelationshipsUsing(
             function (Model $record, $state): void {
-                $state = match ($state instanceof Collection) {
-                    true => $state,
-                    default => collect([$state])->filter()
-                };
+                $state = collect($state)->filter();
+
+                // Attachments deleted after they were selected would fail the foreign key.
+                $state = $state->intersect(Attachment::whereKey($state)->pluck('id'))->values();
 
                 $relation = $record->{$this->relationship}();
 
