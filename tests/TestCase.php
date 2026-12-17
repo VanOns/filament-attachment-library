@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 use VanOns\FilamentAttachmentLibrary\FilamentAttachmentLibraryServiceProvider;
+use VanOns\LaravelAttachmentLibrary\GlideServiceProvider;
 use VanOns\LaravelAttachmentLibrary\LaravelAttachmentLibraryServiceProvider;
 
 abstract class TestCase extends BaseTestCase
@@ -41,6 +42,7 @@ abstract class TestCase extends BaseTestCase
             FilamentServiceProvider::class,
             LivewireServiceProvider::class,
             LaravelAttachmentLibraryServiceProvider::class,
+            GlideServiceProvider::class,
             FilamentAttachmentLibraryServiceProvider::class,
         ];
     }
