@@ -12,7 +12,6 @@ use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasBasePath;
 use VanOns\FilamentAttachmentLibrary\Support\Path;
 use VanOns\LaravelAttachmentLibrary\Exceptions\DestinationAlreadyExistsException;
 use VanOns\LaravelAttachmentLibrary\Facades\AttachmentManager;
-use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 
 class MoveAttachmentAction extends Action
 {
@@ -43,14 +42,12 @@ class MoveAttachmentAction extends Action
         ]);
 
         $this->mountUsing(function (Schema $schema, array $arguments) {
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
+            $attachment = $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
             $schema->fill(['path' => $attachment->path]);
         });
 
         $this->action(function (array $arguments, array $data) {
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
+            $attachment = $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
 
             // A null path means the placeholder was picked; that is the base path, not the disk root.
             $path = Path::sanitize($data['path'] ?? null) ?? Path::sanitize($this->basePath);

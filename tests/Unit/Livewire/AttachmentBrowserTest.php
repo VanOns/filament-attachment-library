@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Exceptions\EventHandlerDoesNotExist;
 use Livewire\Livewire;
 use VanOns\FilamentAttachmentLibrary\Livewire\AttachmentBrowser;
+use VanOns\FilamentAttachmentLibrary\Livewire\AttachmentInfo;
 use VanOns\FilamentAttachmentLibrary\Support\Path;
 use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 
@@ -380,5 +381,78 @@ describe('moving attachments by dragging', function () {
         expect(fn () => $browser->dispatch('undo-attachment-move.attachment-modal', token: $token))
             ->toThrow(EventHandlerDoesNotExist::class)
             ->and($attachment->refresh()->path)->toBe('logos');
+    });
+});
+
+describe('attachments and the base path', function () {
+    it('leaves an attachment outside the base path alone, whatever the action', function (string $action, array $data) {
+        directories('tenants/a/logos', 'tenants/b');
+        $theirs = attachment('theirs', 'tenants/b');
+
+        Livewire::test(AttachmentBrowser::class, ['basePath' => 'tenants/a'])
+            ->mountAction($action, ['attachment_id' => $theirs->id])
+            ->assertSet('mountedActions', []);
+
+        Livewire::test(AttachmentBrowser::class, ['basePath' => 'tenants/a'])
+            ->callAction($action, data: $data, arguments: ['attachment_id' => $theirs->id]);
+
+        expect($theirs->refresh())
+            ->path->toBe('tenants/b')
+            ->name->toBe('theirs')
+            ->and(Storage::disk('test')->exists('tenants/b/theirs.txt'))->toBeTrue();
+
+        Notification::assertNotified('The specified file does not exist.');
+    })->with([
+        'delete' => ['deleteAttachment', []],
+        'move' => ['moveAttachment', ['path' => 'tenants/a/logos']],
+        'edit' => ['editAttachment', ['name' => 'taken-over']],
+        'replace' => ['replaceAttachment', []],
+    ]);
+
+    it('cancels an action on an attachment that does not exist', function (string $action) {
+        Livewire::test(AttachmentBrowser::class)
+            ->callAction($action, arguments: ['attachment_id' => 404])
+            ->assertSet('mountedActions', []);
+
+        Notification::assertNotified('The specified file does not exist.');
+    })->with(['deleteAttachment', 'moveAttachment', 'editAttachment', 'replaceAttachment']);
+
+    it('still deletes, moves and renames an attachment within the base path', function () {
+        directories('tenants/a/logos');
+        $moved = attachment('moved', 'tenants/a');
+        $renamed = attachment('renamed', 'tenants/a');
+        $deleted = attachment('deleted', 'tenants/a/logos');
+
+        $browser = Livewire::test(AttachmentBrowser::class, ['basePath' => 'tenants/a']);
+
+        $browser->callAction('moveAttachment', data: ['path' => 'tenants/a/logos'], arguments: ['attachment_id' => $moved->id]);
+        $browser->callAction('editAttachment', data: ['name' => 'named-anew'], arguments: ['attachment_id' => $renamed->id]);
+        $browser->callAction('deleteAttachment', arguments: ['attachment_id' => $deleted->id]);
+
+        expect($moved->refresh()->path)->toBe('tenants/a/logos')
+            ->and($renamed->refresh()->name)->toBe('named-anew')
+            ->and(Attachment::find($deleted->id))->toBeNull();
+    });
+
+    it('does not move an attachment to a directory outside the base path', function () {
+        directories('tenants/a', 'tenants/b');
+        $mine = attachment('mine', 'tenants/a');
+
+        Livewire::test(AttachmentBrowser::class, ['basePath' => 'tenants/a'])
+            ->callAction('moveAttachment', data: ['path' => 'tenants/b'], arguments: ['attachment_id' => $mine->id])
+            ->assertHasFormErrors(['path']);
+
+        expect($mine->refresh()->path)->toBe('tenants/a');
+    });
+
+    it('shows the details of an attachment within the base path only', function () {
+        $mine = attachment('mine', 'tenants/a');
+        $theirs = attachment('theirs', 'tenants/b');
+
+        Livewire::test(AttachmentInfo::class, ['basePath' => 'tenants/a'])
+            ->call('highlightAttachment', $theirs->id)
+            ->assertSet('attachment', null)
+            ->call('highlightAttachment', $mine->id)
+            ->assertSet('attachment', fn ($attachment) => $attachment?->id === $mine->id);
     });
 });

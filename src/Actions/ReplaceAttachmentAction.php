@@ -6,20 +6,22 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Lang;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasBasePath;
 use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasCurrentPath;
 use VanOns\FilamentAttachmentLibrary\Rules\AllowedFilename;
 use VanOns\FilamentAttachmentLibrary\Rules\DestinationExists;
 use VanOns\FilamentAttachmentLibrary\Support\SvgUploadSanitizer;
 use VanOns\LaravelAttachmentLibrary\Exceptions\DestinationAlreadyExistsException;
 use VanOns\LaravelAttachmentLibrary\Facades\AttachmentManager;
-use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 
 class ReplaceAttachmentAction extends Action
 {
+    use HasBasePath;
     use HasCurrentPath;
 
     protected function setUp(): void
@@ -30,6 +32,12 @@ class ReplaceAttachmentAction extends Action
         $this->cancelParentActions();
 
         $this->color('gray');
+
+        $this->mountUsing(function (?Schema $schema, array $arguments) {
+            $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
+
+            $schema?->fill();
+        });
 
         $validationMessages = Lang::get('validation');
 
@@ -46,8 +54,7 @@ class ReplaceAttachmentAction extends Action
                 ->fetchFileInformation()
                 ->saveUploadedFileUsing(
                     function (BaseFileUpload $component, TemporaryUploadedFile $file) use ($arguments) {
-                        /** @var Attachment $attachment */
-                        $attachment = Attachment::find($arguments['attachment_id']);
+                        $attachment = $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
 
                         $sanitizedFile = SvgUploadSanitizer::sanitize($file);
                         if ($sanitizedFile === null) {

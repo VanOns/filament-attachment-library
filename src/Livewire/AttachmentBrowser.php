@@ -242,18 +242,19 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
 
     public function deleteAttachmentAction(): Action
     {
-        return DeleteAttachmentAction::make('deleteAttachment');
+        return DeleteAttachmentAction::make('deleteAttachment')->setBasePath($this->basePath);
     }
 
     public function openAttachmentAction(): Action
     {
-        return OpenAttachmentAction::make('openAttachment');
+        return OpenAttachmentAction::make('openAttachment')->setBasePath($this->basePath);
     }
 
     public function editAttachmentAction(): Action
     {
         return EditAttachmentAction::make('editAttachment')
-            ->setCurrentPath($this->getCurrentPath());
+            ->setCurrentPath($this->getCurrentPath())
+            ->setBasePath($this->basePath);
     }
 
     public function moveAttachmentAction(): Action
@@ -264,7 +265,8 @@ class AttachmentBrowser extends Component implements HasActions, HasForms
     public function replaceAttachmentAction(): Action
     {
         return ReplaceAttachmentAction::make('replaceAttachment')
-            ->setCurrentPath($this->getCurrentPath());
+            ->setCurrentPath($this->getCurrentPath())
+            ->setBasePath($this->basePath);
     }
 
     protected function getCurrentPath(): ?string

@@ -60,6 +60,8 @@ abstract class TestCase extends BaseTestCase
         $migrations = [
             require "{$migrationsPath}/create_attachments_table.php.stub",
             require "{$migrationsPath}/add_focal_point_to_attachments_table.php.stub",
+            require "{$migrationsPath}/add_video_fields_to_attachments_table.php.stub",
+            require "{$migrationsPath}/create_attachment_captions_table.php.stub",
         ];
 
         foreach ($migrations as $migration) {

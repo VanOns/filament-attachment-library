@@ -129,7 +129,7 @@
             </div>
         </div>
 
-        <x-filament-attachment-library::sidebar :$selected :$currentPath :$scope :tree-navigation="(bool) $tree" class="order-1 md:order-2"/>
+        <x-filament-attachment-library::sidebar :$selected :$currentPath :$basePath :$scope :tree-navigation="(bool) $tree" class="order-1 md:order-2"/>
 
         <div class="mt-4 w-full order-3">
             <x-filament::pagination :paginator="$attachments" extreme-links/>
