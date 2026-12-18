@@ -3,20 +3,17 @@
 namespace VanOns\FilamentAttachmentLibrary\Actions;
 
 use Filament\Actions\Action;
-use VanOns\LaravelAttachmentLibrary\Models\Attachment;
+use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasBasePath;
 
 class OpenAttachmentAction extends Action
 {
+    use HasBasePath;
+
     protected function setUp(): void
     {
         $this->color('gray');
 
-        $this->url(function (array $arguments) {
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
-
-            return $attachment->url;
-        });
+        $this->url(fn (array $arguments) => $this->findAttachmentWithinBasePath($arguments['attachment_id'] ?? null)?->url);
 
         $this->openUrlInNewTab();
     }

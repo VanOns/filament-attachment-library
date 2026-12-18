@@ -4,12 +4,14 @@ namespace VanOns\FilamentAttachmentLibrary\Actions;
 
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
+use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasBasePath;
 use VanOns\FilamentAttachmentLibrary\Livewire\AttachmentBrowser;
 use VanOns\LaravelAttachmentLibrary\Facades\AttachmentManager;
-use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 
 class DeleteAttachmentAction extends Action
 {
+    use HasBasePath;
+
     protected function setUp(): void
     {
         $this->label(__('filament-attachment-library::views.actions.attachment.delete'));
@@ -21,11 +23,13 @@ class DeleteAttachmentAction extends Action
 
         $this->color('danger');
 
-        $this->action(function (array $arguments, AttachmentBrowser $livewire) {
-            $livewire->dispatchToScope('dehighlight-attachment', $arguments['attachment_id']);
+        // Before the confirmation, so it is never asked for a file that cannot be deleted here.
+        $this->mountUsing(fn (array $arguments) => $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null));
 
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
+        $this->action(function (array $arguments, AttachmentBrowser $livewire) {
+            $attachment = $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
+
+            $livewire->dispatchToScope('dehighlight-attachment', $attachment->id);
 
             AttachmentManager::delete($attachment);
 
