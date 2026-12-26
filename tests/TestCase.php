@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 use VanOns\FilamentAttachmentLibrary\FilamentAttachmentLibraryServiceProvider;
+use VanOns\LaravelAttachmentLibrary\GlideServiceProvider;
 use VanOns\LaravelAttachmentLibrary\LaravelAttachmentLibraryServiceProvider;
 
 abstract class TestCase extends BaseTestCase
@@ -25,10 +26,11 @@ abstract class TestCase extends BaseTestCase
 
     protected function getPackageProviders($app): array
     {
+        // Livewire after Filament, as a real app discovers them: older Filament 4 versions bind
+        // Livewire's data store unshared, and only Livewire registering its own afterwards undoes that.
         return [
             BladeIconsServiceProvider::class,
             BladeHeroiconsServiceProvider::class,
-            LivewireServiceProvider::class,
             ActionsServiceProvider::class,
             SupportServiceProvider::class,
             NotificationsServiceProvider::class,
@@ -38,9 +40,17 @@ abstract class TestCase extends BaseTestCase
             TablesServiceProvider::class,
             WidgetsServiceProvider::class,
             FilamentServiceProvider::class,
+            LivewireServiceProvider::class,
             LaravelAttachmentLibraryServiceProvider::class,
+            GlideServiceProvider::class,
             FilamentAttachmentLibraryServiceProvider::class,
         ];
+    }
+
+    protected function defineEnvironment($app): void
+    {
+        // Rendering a Livewire component encrypts its child components' state.
+        $app['config']->set('app.key', 'base64:' . base64_encode(str_repeat('a', 32)));
     }
 
     protected function afterRefreshingDatabase(): void
@@ -50,6 +60,8 @@ abstract class TestCase extends BaseTestCase
         $migrations = [
             require "{$migrationsPath}/create_attachments_table.php.stub",
             require "{$migrationsPath}/add_focal_point_to_attachments_table.php.stub",
+            require "{$migrationsPath}/add_video_fields_to_attachments_table.php.stub",
+            require "{$migrationsPath}/create_attachment_captions_table.php.stub",
         ];
 
         foreach ($migrations as $migration) {
