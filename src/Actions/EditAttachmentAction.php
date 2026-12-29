@@ -24,6 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
+use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasBasePath;
 use VanOns\FilamentAttachmentLibrary\Actions\Traits\HasCurrentPath;
 use VanOns\FilamentAttachmentLibrary\Enums\AttachmentFieldLayout;
 use VanOns\FilamentAttachmentLibrary\Filament\Fields\FocalPointPicker;
@@ -41,6 +42,7 @@ use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 
 class EditAttachmentAction extends Action
 {
+    use HasBasePath;
     use HasCurrentPath;
 
     protected function setUp(): void
@@ -51,20 +53,29 @@ class EditAttachmentAction extends Action
 
         // Registered as child actions so they open on top of the slide-over and can close it.
         $this->registerModalActions([
-            fn (array $arguments, AttachmentBrowser $livewire) => collect([
-                ReplaceAttachmentAction::make('replace')->setCurrentPath($this->currentPath),
-                MoveAttachmentAction::make('move')->setBasePath($livewire->basePath),
-                DeleteAttachmentAction::make('delete'),
+            fn (array $arguments) => collect([
+                ReplaceAttachmentAction::make('replace')->setCurrentPath($this->currentPath)->setBasePath($this->basePath),
+                MoveAttachmentAction::make('move')->setBasePath($this->basePath),
+                DeleteAttachmentAction::make('delete')->setBasePath($this->basePath),
             ])->map(fn (Action $action) => $action->arguments($arguments)->overlayParentActions())->all(),
         ]);
 
-        $this->modalHeading(fn (array $arguments) => new HtmlString(view('filament-attachment-library::actions.edit-attachment.heading', [
-            'attachment' => new AttachmentViewModel(Attachment::find($arguments['attachment_id'])),
-        ])->render()));
+        $this->modalHeading(function (array $arguments) {
+            if (! $attachment = $this->findAttachmentWithinBasePath($arguments['attachment_id'] ?? null)) {
+                return null;
+            }
+
+            return new HtmlString(view('filament-attachment-library::actions.edit-attachment.heading', [
+                'attachment' => new AttachmentViewModel($attachment),
+            ])->render());
+        });
 
         $this->schema(function (array $arguments) {
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
+            // Built before Filament can cancel the action, which mounting it does right after.
+            if (! $attachment = $this->findAttachmentWithinBasePath($arguments['attachment_id'] ?? null)) {
+                return [];
+            }
+
             $viewModel = new AttachmentViewModel($attachment);
 
             return [
@@ -83,11 +94,10 @@ class EditAttachmentAction extends Action
             ];
         });
 
-        $this->mountUsing(function (Schema $schema, array $arguments) {
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
+        $this->mountUsing(function (?Schema $schema, array $arguments) {
+            $attachment = $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
 
-            $schema->fill([
+            $schema?->fill([
                 'alt' => $attachment->alt,
                 'caption' => $attachment->caption,
                 'description' => $attachment->description,
@@ -105,8 +115,7 @@ class EditAttachmentAction extends Action
         });
 
         $this->action(function (array $arguments, array $data, AttachmentBrowser $livewire) {
-            /** @var Attachment $attachment */
-            $attachment = Attachment::find($arguments['attachment_id']);
+            $attachment = $this->attachmentWithinBasePath($arguments['attachment_id'] ?? null);
 
             // Synced first, so a missing caption file stops the edit before anything else is saved.
             if ($attachment->isType(AttachmentType::PREVIEWABLE_VIDEO)) {
@@ -129,7 +138,7 @@ class EditAttachmentAction extends Action
             $attachment->fill(Arr::except($data, ['captions']));
             $attachment->save();
 
-            $livewire->dispatchToScope('highlight-attachment', $arguments['attachment_id']);
+            $livewire->dispatchToScope('highlight-attachment', $attachment->id);
 
             Notification::make()
                 ->title(__('filament-attachment-library::notifications.attachment.updated'))

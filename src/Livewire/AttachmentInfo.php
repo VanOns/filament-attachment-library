@@ -3,9 +3,11 @@
 namespace VanOns\FilamentAttachmentLibrary\Livewire;
 
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use VanOns\FilamentAttachmentLibrary\Concerns\DispatchesToScope;
+use VanOns\FilamentAttachmentLibrary\Support\Path;
 use VanOns\FilamentAttachmentLibrary\ViewModels\AttachmentViewModel;
 use VanOns\LaravelAttachmentLibrary\Models\Attachment;
 
@@ -19,6 +21,9 @@ class AttachmentInfo extends Component
 
     public ?string $currentPath = null;
 
+    #[Locked]
+    public ?string $basePath = null;
+
     public bool $contained = true;
 
     public array $selected = [];
@@ -31,7 +36,8 @@ class AttachmentInfo extends Component
 
         $attachment = Attachment::find($id);
 
-        if (!$attachment) {
+        // Any client can send this event, so an id says nothing about where the attachment lies.
+        if (!$attachment || !Path::isWithin($attachment->path, $this->basePath)) {
             $this->attachment = null;
             return;
         }
